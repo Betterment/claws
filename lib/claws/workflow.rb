@@ -145,10 +145,7 @@ class Workflow
     @jobs = workflow["jobs"]
     @jobs.each do |job_name, job|
       @jobs[job_name] = job
-      job["meta"] = {
-        container: extract_container_info_from_job(job),
-        permissions: normalize_permissions(job["permissions"])
-      }
+      job["meta"] = extract_job_meta(job)
 
       job.fetch("steps", []).each do |step|
         step["meta"] = {
@@ -157,6 +154,15 @@ class Workflow
         }
       end
     end
+  end
+
+  def extract_job_meta(job)
+    {
+      # jobs that call a reusable workflow reference it the same way a step references an action
+      action: extract_action_data(job["uses"]),
+      container: extract_container_info_from_job(job),
+      permissions: normalize_permissions(job["permissions"])
+    }
   end
 
   def extract_used_secrets(env)

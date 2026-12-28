@@ -200,6 +200,34 @@ RSpec.describe Workflow do
     end
   end
 
+  context "job metadata" do
+    it "extracts the reusable workflow a job calls" do
+      workflow = described_class.load(<<~YAML)
+        on: pull_request
+
+        jobs:
+          remote:
+            uses: octo-org/workflows/.github/workflows/deploy.yml@v1
+          local:
+            uses: ./.github/workflows/deploy.yml
+          inline:
+            runs-on: ubuntu-latest
+            steps:
+              - run: echo deploying
+      YAML
+
+      expect(workflow.jobs["remote"]["meta"][:action]).to eq(
+        type: "action",
+        name: "octo-org/workflows/.github/workflows/deploy.yml",
+        author: "octo-org",
+        version: "v1",
+        local: false
+      )
+      expect(workflow.jobs["local"]["meta"][:action]).to include(author: ".", version: nil, local: true)
+      expect(workflow.jobs["inline"]["meta"][:action]).to be_nil
+    end
+  end
+
   context "built in function - get_key" do
     it "extracts the key from a map" do
       workflow = described_class.load(<<~YAML)

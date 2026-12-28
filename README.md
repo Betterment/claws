@@ -379,6 +379,20 @@ jobs:
 
 Now every time we run our workflow, we pull in the same version of `very_safe_checkout` every single time, making it difficult for unchecked code to make its way into our workflows.
 
+The same applies to jobs that call a [reusable workflow](https://docs.github.com/en/actions/sharing-automations/reusing-workflows) from another repository, so those are flagged too:
+
+```yaml
+name: CI
+
+on: push
+
+jobs:
+  deploy:
+    uses: coolworkflows/very_safe_workflows/.github/workflows/deploy.yml@main
+```
+
+Actions and reusable workflows that live in the same repository as the workflow using them (e.g. `./.github/workflows/deploy.yml`) are never flagged.
+
 Because it may be tedious to use specific commit hashes, you can allowlist specific organizations whose actions you consider to be trusted (e.g. the official `actions` organization, or your own organization).
 
 Check out [Github's official documentation on the different techniques for pinning](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions#using-third-party-actions) to better understand the risks they come with.
