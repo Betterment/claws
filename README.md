@@ -186,8 +186,36 @@ jobs:
         uses: actions/checkout@v1
       - name: Greet
         env:
-          NAME: ${{ github.events.inputs.name }}
+          NAME: ${{ github.event.inputs.name }}
         run: ./scripts/greet.sh "$NAME"
+```
+
+This isn't limited to workflow inputs. Anything under `github.event` can be attacker controlled, as can the name of a pull request's branch (`${{ github.head_ref }}`), so all of them are flagged.
+
+The same bug exists anywhere else an expression is expanded into code, so this rule also checks the `script` passed to [actions/github-script](https://github.com/actions/github-script):
+
+```yaml
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Greet
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
+        with:
+          script: console.log("Thanks for opening ${{ github.event.issue.title }}")
+```
+
+Here, an issue titled `"); process.exit(1); ("` would end up running as part of the script. Read these values from `context` or from an environment variable instead:
+
+```yaml
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Greet
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
+        with:
+          script: console.log(`Thanks for opening ${context.payload.issue.title}`)
 ```
 
 For more information, check [Github's official blog post on these bugs](https://github.blog/security/supply-chain-security/four-tips-to-keep-your-github-actions-workflows-secure/#understanding-command-injection-vulnerabilities-in-github-actions-workflows).
@@ -350,6 +378,20 @@ jobs:
 ```
 
 Now every time we run our workflow, we pull in the same version of `very_safe_checkout` every single time, making it difficult for unchecked code to make its way into our workflows.
+
+The same applies to jobs that call a [reusable workflow](https://docs.github.com/en/actions/sharing-automations/reusing-workflows) from another repository, so those are flagged too:
+
+```yaml
+name: CI
+
+on: push
+
+jobs:
+  deploy:
+    uses: coolworkflows/very_safe_workflows/.github/workflows/deploy.yml@main
+```
+
+Actions and reusable workflows referenced through local paths, such as `./.github/workflows/deploy.yml`, are exempt from this rule.
 
 Because it may be tedious to use specific commit hashes, you can allowlist specific organizations whose actions you consider to be trusted (e.g. the official `actions` organization, or your own organization).
 

@@ -130,7 +130,7 @@ class Workflow
 
   def extract_normalized_on(workflow)
     if workflow["on"].is_a? String
-      line_number = workflow.keys.first { |k| k == "on" }.line
+      line_number = workflow.keys.find { |k| k == "on" }.line
       @on = workflow["on"] = [workflow["on"]]
       set_attr_line_number(:@on, line_number)
     else
@@ -145,10 +145,7 @@ class Workflow
     @jobs = workflow["jobs"]
     @jobs.each do |job_name, job|
       @jobs[job_name] = job
-      job["meta"] = {
-        container: extract_container_info_from_job(job),
-        permissions: normalize_permissions(job["permissions"])
-      }
+      job["meta"] = extract_job_meta(job)
 
       job.fetch("steps", []).each do |step|
         step["meta"] = {
@@ -157,6 +154,15 @@ class Workflow
         }
       end
     end
+  end
+
+  def extract_job_meta(job)
+    {
+      # jobs that call a reusable workflow reference it the same way a step references an action
+      action: extract_action_data(job["uses"]),
+      container: extract_container_info_from_job(job),
+      permissions: normalize_permissions(job["permissions"])
+    }
   end
 
   def extract_used_secrets(env)
@@ -173,7 +179,7 @@ class Workflow
   end
 
   def extract_action_data(action)
-    return nil if action.nil?
+    return nil unless action.is_a?(String) && !action.empty?
 
     return extract_container_info_from_action(action) if action.start_with? "docker://"
 
@@ -218,7 +224,8 @@ class Workflow
   end
 
   def copy_key_with_line(blob, src, dst)
-    line = blob.keys.first { |k| k.to_sym == src.to_sym }.line
+    # booleans, numbers, and nil can't hold line information, so fall back to the enclosing mapping
+    line = src.respond_to?(:line) ? src.line : blob.line
 
     new_key = String.new(dst).tap { |x| x.instance_eval { |_x| define_singleton_method(:line, -> { line }) } }
     # freezing it keeps ruby from making a copy w/o `line`
