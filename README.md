@@ -391,7 +391,7 @@ jobs:
     uses: coolworkflows/very_safe_workflows/.github/workflows/deploy.yml@main
 ```
 
-Actions and reusable workflows that live in the same repository as the workflow using them (e.g. `./.github/workflows/deploy.yml`) are never flagged.
+Actions and reusable workflows referenced through local paths, such as `./.github/workflows/deploy.yml`, are exempt from this rule.
 
 Because it may be tedious to use specific commit hashes, you can allowlist specific organizations whose actions you consider to be trusted (e.g. the official `actions` organization, or your own organization).
 

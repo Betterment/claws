@@ -226,6 +226,24 @@ RSpec.describe Workflow do
       expect(workflow.jobs["local"]["meta"][:action]).to include(author: ".", version: nil, local: true)
       expect(workflow.jobs["inline"]["meta"][:action]).to be_nil
     end
+
+    it "ignores malformed non-string or empty job uses values" do
+      workflow = described_class.load(<<~YAML)
+        on: push
+
+        jobs:
+          bool_uses:
+            uses: true
+          numeric_uses:
+            uses: 123
+          empty_uses:
+            uses: ""
+      YAML
+
+      expect(workflow.jobs["bool_uses"]["meta"][:action]).to be_nil
+      expect(workflow.jobs["numeric_uses"]["meta"][:action]).to be_nil
+      expect(workflow.jobs["empty_uses"]["meta"][:action]).to be_nil
+    end
   end
 
   context "built in function - get_key" do

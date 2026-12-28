@@ -492,5 +492,26 @@ RSpec.describe Claws::Rule::CommandInjection do
 
       expect(violations.count).to eq(0)
     end
+
+    it "respects an ignore comment placed immediately above script" do
+      violations = analyze(<<~YAML)
+        name: Greeting
+
+        on:
+          issues:
+
+        jobs:
+          greet:
+            runs-on: ubuntu-latest
+            steps:
+              - name: Greet
+                uses: actions/github-script@v7
+                with:
+                  # ignore: CommandInjection
+                  script: console.log("${{ github.event.issue.title }}")
+      YAML
+
+      expect(violations.count).to eq(0)
+    end
   end
 end

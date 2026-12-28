@@ -179,7 +179,7 @@ class Workflow
   end
 
   def extract_action_data(action)
-    return nil if action.nil?
+    return nil unless action.is_a?(String) && !action.empty?
 
     return extract_container_info_from_action(action) if action.start_with? "docker://"
 
@@ -224,9 +224,8 @@ class Workflow
   end
 
   def copy_key_with_line(blob, src, dst)
-    key = blob.keys.find { |k| k.to_s == src.to_s }
     # booleans, numbers, and nil can't hold line information, so fall back to the enclosing mapping
-    line = key.respond_to?(:line) ? key.line : blob.line
+    line = src.respond_to?(:line) ? src.line : blob.line
 
     new_key = String.new(dst).tap { |x| x.instance_eval { |_x| define_singleton_method(:line, -> { line }) } }
     # freezing it keeps ruby from making a copy w/o `line`

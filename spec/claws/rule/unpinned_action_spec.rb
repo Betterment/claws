@@ -206,6 +206,22 @@ RSpec.describe Claws::Rule::UnpinnedAction do
 
       expect_rule_violations(violations, name: "UnpinnedAction", lines: [9, 12])
     end
+
+    it "respects an ignore comment placed immediately above a job-level uses key" do
+      violations = analyze(<<~YAML)
+        name: CI
+
+        on: push
+
+        jobs:
+          deploy:
+            name: Deploy
+            # ignore: UnpinnedAction
+            uses: octo-org/workflows/.github/workflows/deploy.yml@main
+      YAML
+
+      expect(violations.count).to eq(0)
+    end
   end
 
   context "with a config that allows specific authors" do

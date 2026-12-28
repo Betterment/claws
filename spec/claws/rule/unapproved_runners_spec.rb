@@ -58,6 +58,25 @@ RSpec.describe Claws::Rule::UnapprovedRunners do
 
       expect_rule_violations(violations, name: "UnapprovedRunners", lines: [9])
     end
+
+    it "respects an ignore comment placed immediately above runs-on" do
+      violations = analyze(<<~YAML)
+        name: introduce self
+
+        on: push
+
+        jobs:
+          introductions:
+            name: Introductions
+            # ignore: UnapprovedRunners
+            runs-on: very-illegal-runner
+            steps:
+              - name: say hello
+                run: echo hello
+      YAML
+
+      expect(violations.count).to eq(0)
+    end
   end
 
   context "with a config that allows other runners" do
