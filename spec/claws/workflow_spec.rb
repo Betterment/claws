@@ -137,6 +137,67 @@ RSpec.describe Workflow do
       expect(BaseRule.parse_rule("$step.with.type_nil == nil").eval_with(values:)).to eq true
       expect(BaseRule.parse_rule("$step.with.type_float == 1.2").eval_with(values:)).to eq true
     end
+
+    it "finds the line of a single string trigger that isn't on the first line" do
+      workflow = described_class.load(<<~YAML)
+        name: Deploy
+
+        on: pull_request
+
+        jobs:
+          deploy:
+            runs-on: ubuntu-latest
+            steps:
+              - run: echo deploying
+      YAML
+
+      expect(workflow.on).to eq(["pull_request"])
+      expect(workflow.on.line).to eq(3)
+    end
+
+    it "keeps the line of a key whose dashes were normalized" do
+      workflow = described_class.load(<<~YAML)
+        run-name: Deploy by ${{ github.actor }}
+
+        on: pull_request
+
+        jobs:
+          deploy:
+            name: Deploy
+            timeout-minutes: 5
+            runs-on: ubuntu-latest
+            steps:
+              - run: echo deploying
+      YAML
+
+      line_of = ->(blob, name) { blob.keys.find { |key| key == name }.line }
+
+      expect(line_of.call(workflow, "run_name")).to eq(1)
+      expect(line_of.call(workflow.jobs["deploy"], "name")).to eq(7)
+      expect(line_of.call(workflow.jobs["deploy"], "timeout_minutes")).to eq(8)
+      expect(line_of.call(workflow.jobs["deploy"], "runs_on")).to eq(9)
+    end
+
+    it "falls back to the enclosing mapping for keys that can't hold a line" do
+      # YAML 1.1 reads a bare `NO` as a boolean, which can't carry line information
+      workflow = described_class.load(<<~YAML)
+        on: pull_request
+
+        jobs:
+          deploy:
+            runs-on: ubuntu-latest
+            env:
+              NO: thanks
+              dry-run: "true"
+            steps:
+              - run: echo deploying
+      YAML
+
+      env = workflow.jobs["deploy"]["env"]
+
+      expect(env).to eq("false" => "thanks", "dry_run" => "true")
+      expect(env.keys.map(&:line)).to eq([6, 8])
+    end
   end
 
   context "built in function - get_key" do

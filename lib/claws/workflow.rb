@@ -130,7 +130,7 @@ class Workflow
 
   def extract_normalized_on(workflow)
     if workflow["on"].is_a? String
-      line_number = workflow.keys.first { |k| k == "on" }.line
+      line_number = workflow.keys.find { |k| k == "on" }.line
       @on = workflow["on"] = [workflow["on"]]
       set_attr_line_number(:@on, line_number)
     else
@@ -218,7 +218,9 @@ class Workflow
   end
 
   def copy_key_with_line(blob, src, dst)
-    line = blob.keys.first { |k| k.to_sym == src.to_sym }.line
+    key = blob.keys.find { |k| k.to_s == src.to_s }
+    # booleans, numbers, and nil can't hold line information, so fall back to the enclosing mapping
+    line = key.respond_to?(:line) ? key.line : blob.line
 
     new_key = String.new(dst).tap { |x| x.instance_eval { |_x| define_singleton_method(:line, -> { line }) } }
     # freezing it keeps ruby from making a copy w/o `line`

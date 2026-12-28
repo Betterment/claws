@@ -39,6 +39,25 @@ RSpec.describe Claws::Rule::UnapprovedRunners do
       expect(violations[0].line).to eq(7)
       expect(violations[0].name).to eq("UnapprovedRunners")
     end
+
+    it "reports the line of runs-on even when it isn't the first key in the job" do
+      violations = analyze(<<~YAML)
+        name: introduce self
+
+        on: push
+
+        jobs:
+          introductions:
+            name: Introductions
+            timeout-minutes: 5
+            runs-on: very-illegal-runner
+            steps:
+              - name: say hello
+                run: echo hello
+      YAML
+
+      expect_rule_violations(violations, name: "UnapprovedRunners", lines: [9])
+    end
   end
 
   context "with a config that allows other runners" do
